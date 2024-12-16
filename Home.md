@@ -45,6 +45,51 @@ private fun respawn() {
 ```
 The generated code will still have a `CallbackInfo` parameter, but it will be unused, allowing the injector to optimize it away, as well as getting rid of that annoying IDE inspection :stuck_out_tongue: 
 
+## Injecting into returns
+
+Sponge also provides a `CallbackInfoReturnable` for functions which return stuff. You can use the standard method:
+```kotlin
+@file:JvmName("FontMixin")
+@file:Mixin(Font::class)
+
+package com.example.mixin
+
+import net.minecraft.client.gui.Font
+import org.spongepowered.asm.mixin.Mixin
+import org.spongepowered.asm.mixin.injection.At
+import org.spongepowered.asm.mixin.injection.Inject
+
+@Inject(method = ["adjustColor"], at = [At("RETURN")], cancellable = true)
+private fun modifyAlpha(cir: CallbackInfoReturnable<Int>) {
+    // stuff goes here
+}
+```
+
+However, for optimization reasons, KMixin also allows you to simply give a return type to your mixin method, and it will automatically add it to your generated Java wrapper:
+```kotlin
+// -- snip ---
+@Inject(method = ["adjustColor"], at = [At("RETURN")], cancellable = true)
+private fun modifyAlpha(argb: Int): Int {
+    // does anyone actually notice these
+}
+```
+
+Generated Java code:
+```java
+@Mixin({Font.class})
+public final class FontMixin {
+    @Inject(
+        method = {"adjustColor"},
+        at = {@At("RETURN")},
+        cancellable = true
+    )
+    private static final void modifyAlpha(CallbackInfoReturnable var0) {
+        // the return value is automatically boxed, the decompiler just doesn't show it
+        var0.setReturnValue(com.example.mixin-impl.FontMixin.modifyAlpha(var0.getReturnValueI()));
+    }
+}
+```
+
 ## Accessors
 Fortunately for us, accessor interfaces need little modification to work in Kotlin.
 ```kotlin
