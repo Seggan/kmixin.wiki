@@ -45,3 +45,108 @@ private fun respawn() {
 ```
 The generated code will still have a `CallbackInfo` parameter, but it will be unused, allowing the injector to optimize it away, as well as getting rid of that annoying IDE inspection :stuck_out_tongue: 
 
+## Accessors
+Fortunately for us, accessor interfaces need little modification to work in Kotlin.
+```kotlin
+package com.example.mixin
+
+import net.minecraft.client.gui.components.AbstractWidget
+import org.spongepowered.asm.mixin.Mixin
+import org.spongepowered.asm.mixin.gen.Accessor
+
+@Mixin(AbstractWidget::class)
+interface AbstractWidgetAccessor {
+
+    @get:Accessor
+    @set:Accessor
+    var alpha: Float
+}
+```
+
+The generated Java code is trivial:
+```java
+@Mixin({AbstractWidget.class})
+public interface AbstractWidgetAccessor {
+    @Accessor
+    float getAlpha();
+
+    @Accessor
+    void setAlpha(float var1);
+}
+```
+
+As a quality of life feature, any receiver arguments on a mixin method will automatically have the mixin's `this` cast to the receiver type. This is very useful in working with accessor interfaces:
+```kotlin
+@file:JvmName("AbstractWidgetMixin")
+@file:Mixin(AbstractWidget::class)
+
+package com.example.mixin
+
+import net.minecraft.client.gui.components.AbstractWidget
+import org.spongepowered.asm.mixin.Mixin
+import org.spongepowered.asm.mixin.injection.At
+import org.spongepowered.asm.mixin.injection.Inject
+
+private var oldAlpha = 0f
+
+@Inject(method = ["render"], at = [At("HEAD")])
+private fun AbstractWidgetAccessor.startRender() {
+    println("Alpha: " + this.alpha)
+}
+```
+
+The generated Java casts `this` to `AbstractWidgetAccessor`:
+```java
+@Mixin({AbstractWidget.class})
+public final class AbstractWidgetMixin {
+    @Inject(
+        method = {"render"},
+        at = {@At("HEAD")}
+    )
+    private final void startRender(CallbackInfo var1) {
+        com.example.mixin-impl.AbstractWidgetMixin.startRender((AbstractWidgetAccessor)this);
+    }
+}
+```
+
+## Redirectors
+Redirectors are simple:
+```kotlin
+@file:JvmName("GameRendererMixin")
+@file:Mixin(GameRenderer::class)
+
+package com.example.mixin
+
+import net.minecraft.client.renderer.GameRenderer
+import net.minecraft.world.entity.LivingEntity
+import org.spongepowered.asm.mixin.Mixin
+import org.spongepowered.asm.mixin.injection.At
+import org.spongepowered.asm.mixin.injection.Redirect
+
+@Redirect(
+    method = ["getFov"],
+    at = At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isDeadOrDying()Z")
+)
+@Suppress("unused")
+private fun cancelZoomOnDeath(entity: LivingEntity): Boolean {
+    return false
+}
+```
+
+## Inline mixins
+Sometimes, for reasons, you may want the plugin to *not* generate a wrapper and instead copy the entire mixin verbatim. To do this, simply add an `inline` modifier to the method. **THIS COPIES THE ENTIRE METHOD, KOTLIN CODE AND ALL, INTO THE JAVA MIXIN. THIS WILL HAVE A TENDENCY TO BREAK ANYTHING AND EVERYTHING FOR ALL BUT THE SIMPLEST OF MIXINS. YOU HAVE BEEN WARNED.**
+```kotlin
+@Inject(
+    method = ["bobHurt"],
+    at = [At(
+        value = "FIELD",
+        target = "Lnet/minecraft/world/entity/LivingEntity;deathTime:I",
+        shift = At.Shift.BEFORE
+    )],
+    cancellable = true
+)
+private inline fun cancelDeathTilt(ci: CallbackInfo) {
+    ci.cancel()
+}
+```
+In this case, the method was inlined in order for the `CallbackInfo` to be optimized away. 
