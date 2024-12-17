@@ -33,7 +33,7 @@ public final class LocalPlayerMixin {
     }
 }
 ```
-Ok, I'll admit it. I lied. The plugin does not generate *Java* code per se, it generates a Java *class file*. That means hat the Java output I'm showing you is simply the decompiled output of that class file. Anyway, you will notice that that `println` call is nowhere to be found. This is because the plugin generates code that simply forwards the arguments to the "real" function, which has been relocated into `mixin-impl`.
+Ok, I'll admit it. I lied. The plugin does not generate *Java* code per se, it generates a Java *class file*. That means that the Java output I'm showing you is simply the decompiled output of that class file. Anyway, you will notice that that `println` call is nowhere to be found. This is because the plugin generates code that simply forwards the arguments to the "real" function, which has been relocated into `mixin-impl`.
 
 This forwarding poses a problem. The mixin injector usually optimizes away unused `CallbackInfo` objects. But it cannot do that here since it cannot confirm that our `respawn` function does not use the `CallbackInfo`. So in order to help the injector, KMixin allows you to omit the `CallbackInfo` parameter, like so:
 ```kotlin
