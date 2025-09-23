@@ -2,7 +2,6 @@ Welcome to the KMixin crash course!
 
 ## Basic Mixin
 ```kotlin
-@file:JvmName("LocalPlayerMixin")
 @file:Mixin(LocalPlayer::class)
 
 package com.example.mixin
@@ -17,7 +16,7 @@ internal fun respawn(ci: CallbackInfo) {
     println("Player respawned!")
 }
 ```
-Here we immediately notice some differences from Java mixins; instead of creating a mixin *class*, we create a mixin *file*. At the top we have our first annotation: `@file:JvmName("LocalPlayerMixin")`. In Kotlin, you can annotate files as well as classes. This annotation simply tells the compiler to generate the classfile corresponding to the file with the name `LocalPlayerMixin` (assuming the file is named `LocalPlayerMixin.kt`, the compiler would otherwise generate a classfile called `LocalPlayerMixinKt`). Next, we come to the `Mixin` annotation. I'm not going to explain the ins and outs of mixins, there's plenty of other places to learn on the internet.
+Here we immediately notice some differences from Java mixins; instead of creating a mixin *class*, we create a mixin *file*. In Kotlin, you can annotate files as well as classes, so the mixin becomes `@file:Mixin`.
 
 After that follow the package declaration and imports, then we get to the juicy stuff. This is a standard `@Inject`, injecting into the end of the `respawn` method. All Kotlin mixin methods *have* to be `private` standalone functions. Let us take a look at the generated Java code:
 
@@ -51,7 +50,6 @@ Also note the package: `com.example.mixin.impl`. All generated mixin wrappers wi
 
 Sponge also provides a `CallbackInfoReturnable` for functions which return stuff. You can use the standard method:
 ```kotlin
-@file:JvmName("FontMixin")
 @file:Mixin(Font::class)
 
 package com.example.mixin
