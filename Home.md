@@ -177,21 +177,3 @@ private fun cancelZoomOnDeath(entity: LivingEntity): Boolean {
     return false
 }
 ```
-
-## Inline mixins
-Sometimes, for reasons, you may want the plugin to *not* generate a wrapper and instead copy the entire mixin verbatim. To do this, simply add an `inline` modifier to the method. **THIS COPIES THE ENTIRE METHOD, KOTLIN CODE AND ALL, INTO THE JAVA MIXIN. THIS WILL HAVE A TENDENCY TO BREAK ANYTHING AND EVERYTHING FOR ALL BUT THE SIMPLEST OF MIXINS. YOU HAVE BEEN WARNED.**
-```kotlin
-@Inject(
-    method = ["bobHurt"],
-    at = [At(
-        value = "FIELD",
-        target = "Lnet/minecraft/world/entity/LivingEntity;deathTime:I",
-        shift = At.Shift.BEFORE
-    )],
-    cancellable = true
-)
-private inline fun cancelDeathTilt(ci: CallbackInfo) {
-    ci.cancel()
-}
-```
-In this case, the method was inlined in order for the `CallbackInfo` to be optimized away. 
