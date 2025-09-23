@@ -18,7 +18,7 @@ internal fun respawn(ci: CallbackInfo) {
 ```
 Here we immediately notice some differences from Java mixins; instead of creating a mixin *class*, we create a mixin *file*. In Kotlin, you can annotate files as well as classes, so the mixin becomes `@file:Mixin`.
 
-After that follow the package declaration and imports, then we get to the juicy stuff. This is a standard `@Inject`, injecting into the end of the `respawn` method. All Kotlin mixin methods *have* to be `private` standalone functions. Let us take a look at the generated Java code:
+After that follow the package declaration and imports, then we get to the juicy stuff. This is a standard `@Inject`, injecting into the end of the `respawn` method. All Kotlin mixin methods *have* to be non-`private` standalone functions. Let us take a look at the generated Java code:
 
 ```java
 package com.example.mixin.impl;
