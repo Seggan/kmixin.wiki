@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At
 import org.spongepowered.asm.mixin.injection.Inject
 
 @Inject(method = ["respawn"], at = [At("TAIL")])
-private fun respawn(ci: CallbackInfo) {
+internal fun respawn(ci: CallbackInfo) {
     println("Player respawned!")
 }
 ```
@@ -39,7 +39,7 @@ As you can see, instead of injecting the Kotlin code directly into the mixin, it
 ```kotlin
 // --- snip ---
 @Inject(method = ["respawn"], at = [At("TAIL")])
-private fun respawn() {
+internal fun respawn() {
     println("Player respawned!")
 }
 ```
@@ -62,7 +62,7 @@ import org.spongepowered.asm.mixin.injection.At
 import org.spongepowered.asm.mixin.injection.Inject
 
 @Inject(method = ["adjustColor"], at = [At("RETURN")], cancellable = true)
-private fun modifyAlpha(cir: CallbackInfoReturnable<Int>) {
+internal fun modifyAlpha(cir: CallbackInfoReturnable<Int>) {
     // stuff goes here
 }
 ```
@@ -71,7 +71,7 @@ However, for optimization reasons, KMixin also allows you to simply give a retur
 ```kotlin
 // -- snip ---
 @Inject(method = ["adjustColor"], at = [At("RETURN")], cancellable = true)
-private fun modifyAlpha(argb: Int): Int {
+internal fun modifyAlpha(argb: Int): Int {
     // does anyone actually notice these
 }
 ```
@@ -85,9 +85,9 @@ public final class FontMixin {
         at = {@At("RETURN")},
         cancellable = true
     )
-    private static final void modifyAlpha(CallbackInfoReturnable var0) {
+    private static final void modifyAlpha(CallbackInfoReturnable ci) {
         // the return value is automatically boxed, the decompiler just doesn't show it
-        var0.setReturnValue(com.example.mixin-impl.FontMixin.modifyAlpha(var0.getReturnValueI()));
+        var0.setReturnValue(com.example.mixin.FontMixin.modifyAlpha(ci.getReturnValueI()));
     }
 }
 ```
@@ -134,10 +134,8 @@ import org.spongepowered.asm.mixin.Mixin
 import org.spongepowered.asm.mixin.injection.At
 import org.spongepowered.asm.mixin.injection.Inject
 
-private var oldAlpha = 0f
-
 @Inject(method = ["render"], at = [At("HEAD")])
-private fun AbstractWidgetAccessor.startRender() {
+internal fun AbstractWidgetAccessor.startRender() {
     println("Alpha: " + this.alpha)
 }
 ```
@@ -150,8 +148,8 @@ public final class AbstractWidgetMixin {
         method = {"render"},
         at = {@At("HEAD")}
     )
-    private final void startRender(CallbackInfo var1) {
-        com.example.mixin-impl.AbstractWidgetMixin.startRender((AbstractWidgetAccessor)this);
+    private final void startRender(CallbackInfo ci) {
+        com.example.mixin.AbstractWidgetMixin.startRender((AbstractWidgetAccessor)this);
     }
 }
 ```
