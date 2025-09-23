@@ -22,20 +22,20 @@ Here we immediately notice some differences from Java mixins; instead of creatin
 After that follow the package declaration and imports, then we get to the juicy stuff. This is a standard `@Inject`, injecting into the end of the `respawn` method. All Kotlin mixin methods *have* to be `private` standalone functions. Let us take a look at the generated Java code:
 
 ```java
+package com.example.mixin.impl;
+
 @Mixin({LocalPlayer.class})
 public final class LocalPlayerMixin {
     @Inject(
         method = {"respawn"},
         at = {@At("TAIL")}
     )
-    private static final void respawn(CallbackInfo var0) {
-        com.example.mixin-impl.LocalPlayerMixin.respawn(var0);
+    private static final void respawn(CallbackInfo ci) {
+        com.example.mixin.LocalPlayerMixin.respawn(ci);
     }
 }
 ```
-Ok, I'll admit it. I lied. The plugin does not generate *Java* code per se, it generates a Java *class file*. That means that the Java output I'm showing you is simply the decompiled output of that class file. Anyway, you will notice that that `println` call is nowhere to be found. This is because the plugin generates code that simply forwards the arguments to the "real" function, which has been relocated into `mixin-impl`.
-
-This forwarding poses a problem. The mixin injector usually optimizes away unused `CallbackInfo` objects. But it cannot do that here since it cannot confirm that our `respawn` function does not use the `CallbackInfo`. So in order to help the injector, KMixin allows you to omit the `CallbackInfo` parameter, like so:
+As you can see, instead of injecting the Kotlin code directly into the mixin, it instead forwards the call to the actual Kotlin function. This forwarding poses a problem. The mixin injector usually optimizes away unused `CallbackInfo` objects. But it cannot do that here since it cannot confirm that our `respawn` function does not use the `CallbackInfo`. So in order to help the injector, KMixin allows you to omit the `CallbackInfo` parameter, like so:
 ```kotlin
 // --- snip ---
 @Inject(method = ["respawn"], at = [At("TAIL")])
@@ -44,6 +44,8 @@ private fun respawn() {
 }
 ```
 The generated code will still have a `CallbackInfo` parameter, but it will be unused, allowing the injector to optimize it away, as well as getting rid of that annoying IDE inspection :stuck_out_tongue: 
+
+Also note the package: `com.example.mixin.impl`. All generated mixin wrappers will be generated into a subpackage `.impl` if the mixin they were generates from, and as such your `mixins.json` must point to the `.impl` subpackage.
 
 ## Injecting into returns
 
